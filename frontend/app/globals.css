@@ -1,0 +1,290 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every colour in the UI comes from these variables, so the
+ * three themes (midnight, daylight, contrast) switch with one attribute on <html>.
+ * Text/background pairs are chosen to meet WCAG 2.2 AA (4.5:1) or better;
+ * the "contrast" theme targets AAA (7:1).
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-iris: var(--iris);
+  --color-iris-soft: var(--iris-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-focus: var(--focus);
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, monospace;
+}
+
+:root,
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --bg: #070b14;
+  --surface: #0e1424;
+  --surface-2: #141c30;
+  --surface-3: #1b253e;
+  --line: #232e48;
+  --line-strong: #34436a;
+  --fg: #f3f6fc;
+  --fg-2: #bcc6dc;
+  --fg-3: #8d99b5;
+  --accent: #4fe3c1;
+  --accent-hover: #7cefd5;
+  --accent-ink: #032019;
+  --accent-soft: rgb(79 227 193 / 0.12);
+  --iris: #b3a6ff;
+  --iris-soft: rgb(179 166 255 / 0.12);
+  --amber: #ffc76a;
+  --amber-soft: rgb(255 199 106 / 0.12);
+  --danger: #ff7a8e;
+  --danger-soft: rgb(255 122 142 / 0.12);
+  --danger-ink: #2a0309;
+  --ok: #5ee29a;
+  --ok-soft: rgb(94 226 154 / 0.12);
+  --focus: #ffd84d;
+  --glow-a: rgb(79 227 193 / 0.10);
+  --glow-b: rgb(179 166 255 / 0.10);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 40px -24px rgb(0 0 0 / 0.8);
+}
+
+[data-theme="daylight"] {
+  color-scheme: light;
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-2: #f2f5fa;
+  --surface-3: #e7ecf4;
+  --line: #d9e0eb;
+  --line-strong: #b9c4d6;
+  --fg: #0b1324;
+  --fg-2: #37425b;
+  --fg-3: #5a6680;
+  --accent: #0a7a64;
+  --accent-hover: #086652;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(10 122 100 / 0.10);
+  --iris: #5642d6;
+  --iris-soft: rgb(86 66 214 / 0.09);
+  --amber: #8a5300;
+  --amber-soft: rgb(196 124 0 / 0.12);
+  --danger: #c2223c;
+  --danger-soft: rgb(194 34 60 / 0.09);
+  --danger-ink: #ffffff;
+  --ok: #157a42;
+  --ok-soft: rgb(21 122 66 / 0.10);
+  --focus: #1d4ed8;
+  --glow-a: rgb(10 122 100 / 0.07);
+  --glow-b: rgb(86 66 214 / 0.06);
+  --shadow: 0 1px 2px rgb(11 19 36 / 0.06), 0 12px 32px -18px rgb(11 19 36 / 0.25);
+}
+
+[data-theme="contrast"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #0b0b0b;
+  --surface-3: #1a1a1a;
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --fg: #ffffff;
+  --fg-2: #ffffff;
+  --fg-3: #e6e6e6;
+  --accent: #ffe600;
+  --accent-hover: #fff27a;
+  --accent-ink: #000000;
+  --accent-soft: rgb(255 230 0 / 0.16);
+  --iris: #5ee7ff;
+  --iris-soft: rgb(94 231 255 / 0.14);
+  --amber: #ffe600;
+  --amber-soft: rgb(255 230 0 / 0.16);
+  --danger: #ff6b6b;
+  --danger-soft: rgb(255 107 107 / 0.16);
+  --danger-ink: #000000;
+  --ok: #6bff9e;
+  --ok-soft: rgb(107 255 158 / 0.14);
+  --focus: #5ee7ff;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --shadow: none;
+}
+
+/* Text size preference scales every rem-based measurement. */
+html[data-scale="lg"] {
+  font-size: 112.5%;
+}
+html[data-scale="xl"] {
+  font-size: 125%;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 8% -10%, var(--glow-a), transparent 60%),
+    radial-gradient(900px 500px at 105% 0%, var(--glow-b), transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* One unmistakable focus ring for every interactive element. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+@layer components {
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+[data-theme="contrast"] .card {
+  border-width: 2px;
+}
+
+.kbd {
+  display: inline-flex;
+  min-width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 3px;
+  border-radius: 0.5rem;
+  background: var(--surface-2);
+  padding: 0 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6rem;
+  color: var(--fg);
+}
+}
+
+/* Native dialogs used for settings and help. */
+dialog {
+  color: var(--fg);
+}
+dialog::backdrop {
+  background: rgb(3 6 12 / 0.66);
+  backdrop-filter: blur(4px);
+}
+
+/* Range input styled to the theme. */
+input[type="range"] {
+  accent-color: var(--accent);
+  height: 2.75rem;
+}
+
+/* Viewfinder scanning sweep shown while the backend is analysing. */
+@keyframes sweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+.scan-sweep {
+  background: linear-gradient(180deg, transparent 0%, var(--accent-soft) 70%, var(--accent) 100%);
+  animation: sweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  opacity: 0.55;
+}
+
+@keyframes bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.voice-bar {
+  transform-origin: center;
+  animation: bar 0.9s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.28s ease-out both;
+}
+
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Respect the reduced-motion preference everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

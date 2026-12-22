@@ -1,0 +1,12 @@
+# Local settings and secrets. Never commit these.
+.env
+# Python
+.venv/
+__pycache__/
+*.pyc
+# Model weights downloaded at runtime
+*.pt
+
+# Runtime data
+logs/
+weights/
