@@ -1,6 +1,8 @@
 // Thin client for the FastAPI backend.
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+// Same-origin path proxied to FastAPI by next.config.mjs, so the app also works through
+// a tunnel such as ngrok. Set NEXT_PUBLIC_API_URL to call a backend directly instead.
+export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "/backend").replace(/\/$/, "");
 
 export class ServiceError extends Error {
   constructor(message, { offline = false, status = 0 } = {}) {
@@ -36,14 +38,21 @@ async function request(path, { method = "GET", body, timeoutMs = 10000, signal }
     clearTimeout(timer);
   }
   if (!response.ok) {
-    let detail = `The scene service returned an error (${response.status}).`;
+    let detail = null;
     try {
       const data = await response.json();
       if (typeof data.detail === "string") detail = data.detail;
     } catch {
-      // keep generic message
+      // not a FastAPI error body
     }
-    throw new ServiceError(detail, { status: response.status });
+    // A 5xx with no FastAPI detail comes from the /backend proxy: the backend is not running.
+    if (!detail && response.status >= 500) {
+      throw new ServiceError(
+        "I cannot reach the SceneVoice service. Make sure the backend is running on port 8000.",
+        { offline: true, status: response.status }
+      );
+    }
+    throw new ServiceError(detail || `The scene service returned an error (${response.status}).`, { status: response.status });
   }
   return response.json();
 }
