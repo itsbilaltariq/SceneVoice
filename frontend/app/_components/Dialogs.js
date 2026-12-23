@@ -1,6 +1,7 @@
 "use client";
 
-import { Accessibility, Camera, CircleHelp, Ear, Keyboard, Mic, Moon, Play, ScanEye, Settings2, Sun, Contrast } from "lucide-react";
+import { Accessibility, Brain, Camera, CircleHelp, Ear, Keyboard, Mic, Moon, Play, RotateCcw, ScanEye, Settings2, Sun, Contrast, Undo2 } from "lucide-react";
+import { forget, resetProfile, useProfile } from "../_lib/adaptive";
 import { updateSettings, useSettings } from "../_lib/settings";
 import { speech, useVoices } from "../_lib/speech";
 import { GhostButton, Modal, PrimaryButton, Segmented, Switch, cx } from "./ui";
@@ -40,6 +41,7 @@ function Group({ title, children }) {
 export function SettingsDialog({ open, onClose }) {
   const settings = useSettings();
   const voices = useVoices();
+  const profile = useProfile();
   return (
     <Modal open={open} onClose={onClose} title="Settings" description="Saved on this device." icon={Settings2}>
       <div className="flex flex-col gap-5">
@@ -152,6 +154,43 @@ export function SettingsDialog({ open, onClose }) {
           <Switch label="Sound cues" description="Short tones when a scan starts, finishes or fails." checked={settings.earcons} onChange={(earcons) => updateSettings({ earcons })} />
           <Switch label="Vibration" description="On phones that support it." checked={settings.haptics} onChange={(haptics) => updateSettings({ haptics })} />
           <Switch label="Show boxes on the image" description="Coloured outlines around detected objects and text." checked={settings.showBoxes} onChange={(showBoxes) => updateSettings({ showBoxes })} />
+        </Group>
+
+        <Group title="Personalisation">
+          <Switch
+            label="Learn from how I use SceneVoice"
+            description="Small, announced adjustments based on what you do. Stored only on this device."
+            checked={settings.adaptive}
+            onChange={(adaptive) => updateSettings({ adaptive })}
+          />
+          <div className="rounded-2xl border border-line p-3">
+            <p className="mb-2 flex items-center gap-2 text-sm font-bold text-fg">
+              <Brain aria-hidden="true" className="h-4 w-4 text-iris" /> What SceneVoice has learned
+            </p>
+            {profile.learned.length ? (
+              <ul className="flex flex-col gap-2">
+                {profile.learned.map((item) => (
+                  <li key={item.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
+                    <span className="min-w-0 flex-1 text-sm text-fg-2">
+                      {item.message} <span className="text-fg-3">({item.at})</span>
+                    </span>
+                    <GhostButton onClick={() => forget(item.id)} className="min-h-10 shrink-0 px-3 text-sm" aria-label={`Undo: ${item.message}`}>
+                      <Undo2 aria-hidden="true" className="h-4 w-4" /> Undo
+                    </GhostButton>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-fg-3">
+                Nothing yet. For example, if you often press Repeat, SceneVoice will start speaking more slowly.
+              </p>
+            )}
+            {profile.learned.length > 0 && (
+              <GhostButton onClick={resetProfile} className="mt-3 min-h-10 px-3 text-sm">
+                <RotateCcw aria-hidden="true" className="h-4 w-4" /> Reset everything learned
+              </GhostButton>
+            )}
+          </div>
         </Group>
 
         <Group title="Live mode">

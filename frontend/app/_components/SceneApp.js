@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { effectiveRate, getProfile, observe } from "../_lib/adaptive";
 import { analyze, fetchHealth, sendFeedback } from "../_lib/api";
 import { cue } from "../_lib/feedback";
 import { captureImage, captureVideo, readImageFile } from "../_lib/image";
@@ -23,6 +24,16 @@ const LIVE_RECENT_MS = 8000;
 const MAX_HISTORY = 12;
 
 const noopSubscribe = () => () => {};
+
+/** Speech rate including what the adaptive profile has learned. */
+function voiceRate(settings) {
+  return settings.adaptive ? effectiveRate(settings.rate) : settings.rate;
+}
+
+/** Narration preferences learned by the adaptive profile. */
+function learnedPrefs(settings) {
+  return settings.adaptive ? getProfile().prefs : {};
+}
 
 function timeNow() {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -119,13 +130,32 @@ export default function SceneApp() {
 
   // ---- Output: speech, screen reader and status line ---------------------------
 
-  const say = useCallback((text, { tone = "idle", status: statusText, voice = true, interrupt = true } = {}) => {
+  const say = useCallback((text, { tone = "idle", status: statusText, voice = true, interrupt = true, remember = true } = {}) => {
     const s = getSettings();
     setStatus({ tone, text: statusText ?? text });
     setAnnouncement((a) => ({ text, n: a.n + 1 }));
-    lastSpokenRef.current = text;
-    if (voice && s.speak) speech.speak(text, { rate: s.rate, voiceURI: s.voiceURI, interrupt });
+    if (remember) lastSpokenRef.current = text;
+    if (voice && s.speak) speech.speak(text, { rate: voiceRate(s), voiceURI: s.voiceURI, interrupt });
   }, []);
+
+  // ---- Adaptive behaviour ---------------------------------------------------------
+
+  const lastResultAtRef = useRef(null);
+  const sinceResult = () => (lastResultAtRef.current == null ? null : performance.now() - lastResultAtRef.current);
+
+  /** Feed a behaviour signal to the adaptive profile; announce any adaptation it makes. */
+  const learnFrom = (signal, ctx = {}) => {
+    const s = getSettings();
+    if (!s.adaptive) return;
+    const message = observe(signal, { sinceResultMs: sinceResult(), rate: voiceRate(s), ...ctx });
+    if (message) {
+      setTimeout(() => {
+        setAnnouncement((a) => ({ text: message, n: a.n + 1 }));
+        setStatus({ tone: "ok", text: `Adapted: ${message} You can undo this in Settings.` });
+        if (s.speak) speech.speak(message, { rate: voiceRate(getSettings()), voiceURI: s.voiceURI, queue: true });
+      }, 50);
+    }
+  };
 
   // ---- Camera --------------------------------------------------------------------
 
@@ -335,7 +365,7 @@ export default function SceneApp() {
         thumb: capture.thumb,
         image: capture.image,
       };
-      next.narration = composeNarration(next, s.verbosity);
+      next.narration = composeNarration(next, s.verbosity, learnedPrefs(s));
       setResult(next);
       setHistory((items) => [next, ...items].slice(0, MAX_HISTORY));
       setSession((x) => ({ scans: x.scans + 1, totalMs: x.totalMs + (next.timings.total || 0) }));
@@ -345,6 +375,8 @@ export default function SceneApp() {
         tone: next.warnings.length ? "warn" : "ok",
         status: next.warnings.length ? `${counts} ${next.warnings[0]}` : counts,
       });
+      lastResultAtRef.current = performance.now();
+      learnFrom("scan");
     } catch (error) {
       cue("error", s);
       say(error.message, { tone: "error" });
@@ -368,6 +400,7 @@ export default function SceneApp() {
     const s = getSettings();
     say(readTextNarration(result), { tone: result?.text.length ? "ok" : "idle" });
     if (result?.text.length) cue("toggle", s);
+    learnFrom("readText", { resultTextLines: result?.text.length || 0 });
   };
 
   const replay = () => {
@@ -376,9 +409,11 @@ export default function SceneApp() {
       return;
     }
     say(lastSpokenRef.current, { status: "Repeating the last message." });
+    learnFrom("repeat");
   };
 
   const stop = () => {
+    if (speaking) learnFrom("earlyStop");
     speech.stop();
     setStatus({ tone: "idle", text: "Voice stopped." });
   };
@@ -393,7 +428,7 @@ export default function SceneApp() {
     updateSettings({ verbosity });
     cue("toggle", getSettings());
     if (result) {
-      const narration = composeNarration(result, verbosity);
+      const narration = composeNarration(result, verbosity, learnedPrefs(getSettings()));
       const updated = { ...result, narration };
       setResult(updated);
       setHistory((items) => items.map((item) => (item.id === updated.id ? updated : item)));
@@ -476,7 +511,7 @@ export default function SceneApp() {
               cue("change", s);
               setAnnouncement((a) => ({ text: change, n: a.n + 1 }));
               lastSpokenRef.current = change;
-              if (s.speak) speech.speak(change, { rate: s.rate, voiceURI: s.voiceURI, interrupt: false });
+              if (s.speak) speech.speak(change, { rate: voiceRate(s), voiceURI: s.voiceURI, interrupt: false });
             }
           } catch (error) {
             if (cancelled) return;

@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = {
   haptics: true,
   liveInterval: 3, // seconds between live-mode checks
   showBoxes: true,
+  adaptive: true, // learn from behaviour (on this device only)
   onboarded: false,
 };
 

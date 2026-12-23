@@ -38,13 +38,16 @@ function splitSentences(text) {
 }
 
 export const speech = {
-  speak(text, { rate = 1, voiceURI = "", interrupt = true } = {}) {
+  speak(text, { rate = 1, voiceURI = "", interrupt = true, queue = false } = {}) {
     if (!speechSupported() || !text) return;
     const synth = window.speechSynthesis;
-    if (!interrupt && (synth.speaking || synth.pending)) return;
-    generation += 1;
+    if (!queue && !interrupt && (synth.speaking || synth.pending)) return;
+    // queue: play after whatever is being said now, instead of cutting it off
+    if (!queue) {
+      generation += 1;
+      synth.cancel();
+    }
     const id = generation;
-    synth.cancel();
     if (synth.paused) synth.resume();
     const voice = voiceURI ? synth.getVoices().find((v) => v.voiceURI === voiceURI) : null;
     const chunks = splitSentences(text);
